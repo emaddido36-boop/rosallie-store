@@ -559,6 +559,11 @@ const I18N={
   rev_title:'Customer reviews', rev_empty:'We are collecting real customer reviews. As soon as our customers send theirs, they will appear here.',
   rev_empty_hint:'No reviews or ratings are published yet.', rev_prod:'About', conf_billing:'Billing address', conf_transfer:'Transfer the total on Vodafone Cash or InstaPay, then send the receipt on WhatsApp.',
   conf_send:'Send the order on WhatsApp', conf_copy:'Copy the message', conf_show:'Show the message', conf_hide:'Hide the message',
+  conf_step_left:'One step left',
+  conf_step_sub:'Your order has not reached us yet. Send it on WhatsApp so we can confirm it and start preparing it.',
+  conf_sent:'Order sent on WhatsApp',
+  conf_sent_sub:'If the message did not open or was not sent, tap the button again.',
+  conf_resend:'Send the order again on WhatsApp',
   conf_items:'items', copied:'Copied',
   to_cart:'Added to your bag', region:'Governorate',
   admin:'Store admin', admin_lead:'Add, edit and delete products and prices. Changes are saved to the live store.',
@@ -611,6 +616,11 @@ const I18N={
   rev_title:'آراء العملاء', rev_empty:'بنجمع آراء العملاء الحقيقية. أول ما توصلنا آراء من عميلاتنا هننشرها هنا.',
   rev_empty_hint:'مفيش أي تقييم أو نجوم منشورة لحد الآن.', rev_prod:'عن', conf_billing:'عنوان الفاتورة', conf_transfer:'حوّلي الإجمالي على فودافون كاش أو إنستاباي، وابعتيلنا صورة التحويل على واتساب.',
   conf_send:'ابعت الطلب على واتساب', conf_copy:'انسخي الرسالة', conf_show:'شوفي الرسالة', conf_hide:'اقفلي الرسالة',
+  conf_step_left:'خطوة واحدة فاضلة',
+  conf_step_sub:'طلبك لسه ماوصلناش. ابعتي الطلب على واتساب عشان نأكده ونبدأ نجهزه.',
+  conf_sent:'تم إرسال الطلب على واتساب',
+  conf_sent_sub:'لو الرسالة مفتحتش أو ما اتبعتتش، اضغطي على الزرار تاني.',
+  conf_resend:'ابعتيلنا الطلب على واتساب تاني',
   conf_items:'قطعة', copied:'اتنسخ',
   to_cart:'اتضافت للسلة', region:'المحافظة',
   admin:'إدارة المتجر', admin_lead:'ضيفي وعدّلي وامسحي المنتجات والأسعار. التعديلات بتتحفظ على المتجر المنشور.',
@@ -933,14 +943,15 @@ $('make-order').addEventListener('click',()=>{
   const {sub,ship,total}=orderTotals();
   const o={no:orderNumber(),name,phone,email,addr,notes,regionName:shipName(),ship,sub,total,news:false,lang,
     items:cart.map(i=>{const p=findProduct(i.id);return{name:pname(p),opt:optLabel(i.opt),qty:i.qty,price:priceOf(p,i.opt)||0,...(i.pname?{pname:i.pname}:{})}})};
-  o.wa=buildMessage(o);
+  o.wa=buildMessage(o); o.sent=false;
   lastOrder=o; try{sessionStorage.setItem(SS_ORDER,JSON.stringify(o))}catch(e){}
-  cart=[]; saveCart(); renderCart();
   closeSheet('sheet-order');
   location.hash='#/confirmed';
 });
 
 /* ====== صفحة التأكيد ====== */
+const CHECK_SVG='<svg class="icon" viewBox="0 0 24 24" style="width:22px;height:22px"><path d="m5 13 4 4 10-10"/></svg>';
+const ARROW_SVG='<svg class="icon" viewBox="0 0 24 24" style="width:22px;height:22px"><path d="M5 12h13M12.5 6l6 6-6 6"/></svg>';
 function renderConfirmed(){
   const o=lastOrder; if(!o) return;
   const items=o.items.map(i=>`<div class="total-row small" style="padding:6px 0"><span>${i.qty} × ${esc(i.name)} <span style="color:#B08C9C">· ${esc(i.opt)}${i.pname?' · '+t('personal_in_cart')+': '+esc(i.pname):''}</span></span><span>${money(i.price*i.qty)}</span></div>`).join('');
@@ -959,16 +970,23 @@ function renderConfirmed(){
       </div>
     </div>
     <div class="conf-head">
-      <div class="conf-check"><svg class="icon" viewBox="0 0 24 24" style="width:22px;height:22px"><path d="m5 13 4 4 10-10"/></svg></div>
+      <div class="conf-check">${o.sent?CHECK_SVG:ARROW_SVG}</div>
       <div>
         <div class="conf-num">${t('conf_num')} #${esc(o.no)}</div>
         <div class="conf-title">${t('conf_thanks')}${esc(o.name)}!</div>
       </div>
     </div>
-    <div class="panel">
-      <div class="panel-pad"><h3>${t('conf_ok')}</h3><p class="sub">${t('conf_ok_sub')}</p></div>
+    <div class="panel" id="conf-status">
+      <div class="panel-pad">
+        <h3>${o.sent?t('conf_sent'):t('conf_step_left')}</h3>
+        <p class="sub">${o.sent?t('conf_sent_sub'):t('conf_step_sub')}</p>
+      </div>
+      <div class="panel-pad" style="padding-top:0">
+        <a class="btn primary" id="c-send" href="https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(o.wa)}" target="_blank" rel="noopener" style="text-decoration:none;width:100%">${o.sent?t('conf_resend'):t('conf_send')}</a>
+        <button class="btn" id="c-copy" type="button" style="margin-top:8px;width:100%">${t('conf_copy')}</button>
+      </div>
       <button class="panel-row" id="news-toggle" type="button">
-        <span class="chk" id="news-chk" aria-checked="false">${ICON_CHECK}</span>
+        <span class="chk" id="news-chk" aria-checked="${o.news?'true':'false'}">${ICON_CHECK}</span>
         <span>${t('conf_news')}</span>
       </button>
     </div>
@@ -999,11 +1017,15 @@ function renderConfirmed(){
       </div>
       <button class="link-sm" id="c-toggle" type="button" style="display:block;margin:14px auto 4px">${t('conf_show')}</button>
     </div>
-    <div class="foot-actions">
-      <a class="btn primary" id="c-send" href="https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(o.wa)}" target="_blank" rel="noopener">${t('conf_send')}</a>
-      <button class="btn" id="c-copy" type="button">${t('conf_copy')}</button>
-    </div>`;
+`;
   $('conf-bar').addEventListener('click',()=>$('conf-sum').classList.toggle('open'));
+  $('c-send').addEventListener('click',()=>{
+    if(lastOrder.sent) return;
+    lastOrder.sent=true;
+    try{sessionStorage.setItem(SS_ORDER,JSON.stringify(lastOrder))}catch(e){}
+    cart=[]; saveCart(); renderCart();
+    setTimeout(()=>{renderConfirmed();window.scrollTo(0,0)},350);
+  });
   $('news-toggle').addEventListener('click',()=>{
     const chk=$('news-chk'); const on=chk.getAttribute('aria-checked')==='true';
     chk.setAttribute('aria-checked',String(!on)); lastOrder.news=!on;
