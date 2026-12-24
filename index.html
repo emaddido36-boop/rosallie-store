@@ -342,9 +342,10 @@ html[lang="en"] .buyrow .btn,html[lang="en"] .foot-actions .btn{text-transform:u
 #p-personal.bad{border-color:#B31A5B;background:#FFF6FA}
 .cart-pname{display:block;color:var(--deep);margin-top:3px}
 .rev-sec{padding-bottom:46px}
-.rev-item .rev-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:6px}
-.rev-item b{font:500 13px/1.5 var(--ar);color:var(--ink)}
-.rev-item .hint{margin:0}
+.rev-list{display:grid;gap:0}
+.rev-item .rev-quote{margin:0;font:400 15px/1.95 var(--ar);color:var(--ink);direction:rtl;text-align:right;unicode-bidi:isolate}
+.rev-item .rev-tr{margin:11px 0 0;padding-top:10px;border-top:1px solid var(--line);direction:ltr;text-align:left;font:400 12.5px/1.75 var(--ar);color:var(--muted)}
+.rev-item .rev-tr b{display:block;font:500 8.5px/1.4 var(--caps);letter-spacing:.2em;text-transform:uppercase;color:#B08C9C;margin-bottom:5px}
 </style>
 </head>
 <body>
@@ -557,13 +558,17 @@ const I18N={
   personal_hint:'Write it exactly how you want it on the piece.',
   personal_req:'Please write the name or initial first.', personal_in_cart:'Name',
   rev_title:'Customer reviews', rev_empty:'We are collecting real customer reviews. As soon as our customers send theirs, they will appear here.',
-  rev_empty_hint:'No reviews or ratings are published yet.', rev_prod:'About', conf_billing:'Billing address', conf_transfer:'Transfer the total on Vodafone Cash or InstaPay, then send the receipt on WhatsApp.',
+  rev_empty_hint:'No reviews or ratings are published yet.', rev_tr:'Translation', rev_prod:'About', conf_billing:'Billing address', conf_transfer:'Transfer the total on Vodafone Cash or InstaPay, then send the receipt on WhatsApp.',
   conf_send:'Send the order on WhatsApp', conf_copy:'Copy the message', conf_show:'Show the message', conf_hide:'Hide the message',
   conf_step_left:'One step left',
   conf_step_sub:'Your order has not reached us yet. Send it on WhatsApp so we can confirm it and start preparing it.',
   conf_sent:'Order sent on WhatsApp',
   conf_sent_sub:'If the message did not open or was not sent, tap the button again.',
   conf_resend:'Send the order again on WhatsApp',
+  conf_did_title:'Did you send the message on WhatsApp?',
+  conf_did_sub:'Tap yes once the message is actually sent.',
+  conf_yes:'Yes, I sent it',
+  conf_no:'No, it did not open',
   conf_items:'items', copied:'Copied',
   to_cart:'Added to your bag', region:'Governorate',
   admin:'Store admin', admin_lead:'Add, edit and delete products and prices. Changes are saved to the live store.',
@@ -613,7 +618,7 @@ const I18N={
   personal_label:'الاسم أو الحرف', personal_ph:'مثال: سارة أو S',
   personal_hint:'اكتبيه زي ما تحبي يظهر على القطعة بالظبط.',
   personal_req:'اكتبي الاسم أو الحرف الأول.', personal_in_cart:'الاسم',
-  rev_title:'آراء العملاء', rev_empty:'بنجمع آراء العملاء الحقيقية. أول ما توصلنا آراء من عميلاتنا هننشرها هنا.',
+  rev_title:'آراء العملاء', rev_empty:'بنجمع آراء العملاء الحقيقية. أول ما توصلنا آراء من عميلاتنا هننشرها هنا.', rev_tr:'الترجمة',
   rev_empty_hint:'مفيش أي تقييم أو نجوم منشورة لحد الآن.', rev_prod:'عن', conf_billing:'عنوان الفاتورة', conf_transfer:'حوّلي الإجمالي على فودافون كاش أو إنستاباي، وابعتيلنا صورة التحويل على واتساب.',
   conf_send:'ابعت الطلب على واتساب', conf_copy:'انسخي الرسالة', conf_show:'شوفي الرسالة', conf_hide:'اقفلي الرسالة',
   conf_step_left:'خطوة واحدة فاضلة',
@@ -621,6 +626,10 @@ const I18N={
   conf_sent:'تم إرسال الطلب على واتساب',
   conf_sent_sub:'لو الرسالة مفتحتش أو ما اتبعتتش، اضغطي على الزرار تاني.',
   conf_resend:'ابعتيلنا الطلب على واتساب تاني',
+  conf_did_title:'بعتّي الرسالة على واتساب؟',
+  conf_did_sub:'اضغطي «أيوه» بعد ما الرسالة تتبعت فعلاً.',
+  conf_yes:'أيوه، بعتها',
+  conf_no:'لأ، مفتحتش',
   conf_items:'قطعة', copied:'اتنسخ',
   to_cart:'اتضافت للسلة', region:'المحافظة',
   admin:'إدارة المتجر', admin_lead:'ضيفي وعدّلي وامسحي المنتجات والأسعار. التعديلات بتتحفظ على المتجر المنشور.',
@@ -943,7 +952,7 @@ $('make-order').addEventListener('click',()=>{
   const {sub,ship,total}=orderTotals();
   const o={no:orderNumber(),name,phone,email,addr,notes,regionName:shipName(),ship,sub,total,news:false,lang,
     items:cart.map(i=>{const p=findProduct(i.id);return{name:pname(p),opt:optLabel(i.opt),qty:i.qty,price:priceOf(p,i.opt)||0,...(i.pname?{pname:i.pname}:{})}})};
-  o.wa=buildMessage(o); o.sent=false;
+  o.wa=buildMessage(o); o.sent=false; o.asked=false;
   lastOrder=o; try{sessionStorage.setItem(SS_ORDER,JSON.stringify(o))}catch(e){}
   closeSheet('sheet-order');
   location.hash='#/confirmed';
@@ -978,17 +987,18 @@ function renderConfirmed(){
     </div>
     <div class="panel" id="conf-status">
       <div class="panel-pad">
-        <h3>${o.sent?t('conf_sent'):t('conf_step_left')}</h3>
-        <p class="sub">${o.sent?t('conf_sent_sub'):t('conf_step_sub')}</p>
+        <h3>${o.sent?t('conf_sent'):(o.asked?t('conf_did_title'):t('conf_step_left'))}</h3>
+        <p class="sub">${o.sent?t('conf_sent_sub'):(o.asked?t('conf_did_sub'):t('conf_step_sub'))}</p>
       </div>
       <div class="panel-pad" style="padding-top:0">
-        <a class="btn primary" id="c-send" href="https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(o.wa)}" target="_blank" rel="noopener" style="text-decoration:none;width:100%">${o.sent?t('conf_resend'):t('conf_send')}</a>
+        ${o.asked&&!o.sent?`
+          <button class="btn primary" id="c-yes" type="button" style="width:100%">${t('conf_yes')}</button>
+          <button class="btn" id="c-no" type="button" style="margin-top:8px;width:100%">${t('conf_no')}</button>
+        `:`
+          <a class="btn primary" id="c-send" href="https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(o.wa)}" target="_blank" rel="noopener" style="text-decoration:none;width:100%">${o.sent?t('conf_resend'):t('conf_send')}</a>
+        `}
         <button class="btn" id="c-copy" type="button" style="margin-top:8px;width:100%">${t('conf_copy')}</button>
       </div>
-      <button class="panel-row" id="news-toggle" type="button">
-        <span class="chk" id="news-chk" aria-checked="${o.news?'true':'false'}">${ICON_CHECK}</span>
-        <span>${t('conf_news')}</span>
-      </button>
     </div>
     <div class="panel">
       <div class="panel-pad"><h3>${t('conf_details')}</h3>
@@ -1019,17 +1029,21 @@ function renderConfirmed(){
     </div>
 `;
   $('conf-bar').addEventListener('click',()=>$('conf-sum').classList.toggle('open'));
-  $('c-send').addEventListener('click',()=>{
+  const saveOrder=()=>{try{sessionStorage.setItem(SS_ORDER,JSON.stringify(lastOrder))}catch(e){}};
+  const cSend=$('c-send');
+  if(cSend) cSend.addEventListener('click',()=>{
     if(lastOrder.sent) return;
-    lastOrder.sent=true;
-    try{sessionStorage.setItem(SS_ORDER,JSON.stringify(lastOrder))}catch(e){}
-    cart=[]; saveCart(); renderCart();
-    setTimeout(()=>{renderConfirmed();window.scrollTo(0,0)},350);
+    setTimeout(()=>{ if(!lastOrder.sent){lastOrder.asked=true; saveOrder(); renderConfirmed(); window.scrollTo(0,0);} },350);
   });
-  $('news-toggle').addEventListener('click',()=>{
-    const chk=$('news-chk'); const on=chk.getAttribute('aria-checked')==='true';
-    chk.setAttribute('aria-checked',String(!on)); lastOrder.news=!on;
-    try{sessionStorage.setItem(SS_ORDER,JSON.stringify(lastOrder))}catch(e){}
+  const cYes=$('c-yes');
+  if(cYes) cYes.addEventListener('click',()=>{
+    lastOrder.sent=true; lastOrder.asked=true; saveOrder();
+    cart=[]; saveCart(); renderCart();
+    renderConfirmed(); window.scrollTo(0,0);
+  });
+  const cNo=$('c-no');
+  if(cNo) cNo.addEventListener('click',()=>{
+    lastOrder.asked=false; saveOrder(); renderConfirmed(); window.scrollTo(0,0);
   });
   $('c-toggle').addEventListener('click',()=>{
     const w=$('c-wa'); w.hidden=!w.hidden;
@@ -1221,11 +1235,10 @@ async function renderReviews(){
     el.innerHTML=`<div class="box rev-empty"><p style="margin:0">${t('rev_empty')}</p><p class="hint" style="margin:8px 0 0">${t('rev_empty_hint')}</p></div>`;
     return;
   }
-  el.innerHTML=list.map(r=>`<div class="box rev-item">
-    <div class="rev-head"><b>${esc(r.name||'')}</b>${r.product?`<span class="hint">${t('rev_prod')} ${esc(r.product)}</span>`:''}</div>
-    <p style="margin:0">${esc(String(r.text||''))}</p>
-    ${r.date?`<p class="hint" style="margin:8px 0 0">${esc(String(r.date))}</p>`:''}
-  </div>`).join('');
+  el.innerHTML='<div class="rev-list">'+list.map(r=>`<article class="box rev-item">
+    <p class="rev-quote" lang="ar" dir="rtl">${esc(String(r.text||''))}</p>
+    ${String(r.en||'').trim()?`<p class="rev-tr" lang="en" dir="ltr"><b>${esc(t('rev_tr'))}</b>${esc(String(r.en))}</p>`:''}
+  </article>`).join('')+'</div>';
 }
 
 </script>
