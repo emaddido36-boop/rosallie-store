@@ -462,7 +462,7 @@ html[lang="en"] .buyrow .btn,html[lang="en"] .foot-actions .btn{text-transform:u
     <a href="https://www.tiktok.com/@rosalie__66" target="_blank" rel="noopener">tiktok</a>
     <a href="https://wa.me/201039744019" target="_blank" rel="noopener">whatsapp</a>
     <a href="#/reviews" data-i18n="foot_reviews">reviews</a>
-    <a href="#/admin" data-i18n="foot_admin">admin</a>
+    <a href="admin.html" data-i18n="foot_admin">admin</a>
   </div>
   <div class="tiny" data-i18n="foot_tiny">إكسسوارات بتتعمل بإيدينا</div>
 </footer>
@@ -737,13 +737,27 @@ $('lang-btn').addEventListener('click',()=>{
 });
 
 /* ====== تحميل البيانات ====== */
+/* ====== المنتجات من سوبابيز، ولو حصل أي خطأ نرجع لملف products.json ====== */
+const SB_URL='https://peusudfegfiedbyxispm.supabase.co';
+const SB_ANON='sb_publishable_8wFQcR76rwh8I6KHX0tfNA_zRVtTdL9';
+const SB_ON=!/^__/.test(SB_URL)&&!/^__/.test(SB_ANON);
+async function sbProducts(){
+  const r=await fetch(SB_URL.replace(/\/$/,'')+'/rest/v1/products?select=id,name_ar,name_en,price,box_price,category,desc_ar,desc_en,image_url,sort_order,is_new&published=eq.true&order=sort_order.asc,created_at.asc',{headers:{apikey:SB_ANON,Authorization:'Bearer '+SB_ANON},cache:'no-store'});
+  if(!r.ok) throw new Error('sb '+r.status);
+  const rows=await r.json();
+  if(!Array.isArray(rows)||!rows.length) throw new Error('sb empty');
+  return rows.map(p=>({id:p.id,ar:p.name_ar,en:p.name_en||'',price:p.price,boxPrice:p.box_price,cat:p.category,descAr:p.desc_ar||'',descEn:p.desc_en||'',img:p.image_url||'',isNew:!!p.is_new}));
+}
 async function loadData(){
+  let live=null;
+  if(SB_ON){ try{ live=await sbProducts(); }catch(e){ live=null; } }
   try{
     const r=await fetch(DATA_PATH,{cache:'no-store'});
     if(!r.ok) throw new Error('http '+r.status);
     const j=await r.json();
     if(j&&Array.isArray(j.products)){DATA={...FALLBACK,...j};}
-  }catch(e){ DATA={...FALLBACK,products:[]}; }
+  }catch(e){ if(!live) DATA={...FALLBACK,products:[]}; }
+  if(live&&live.length) DATA={...DATA,products:live};
   try{const c=JSON.parse(localStorage.getItem('rosallie_cart_v2')||'[]');if(Array.isArray(c))cart=c.filter(i=>DATA.products.some(p=>p.id===i.id))}catch(e){cart=[]}
   try{lastOrder=JSON.parse(sessionStorage.getItem(SS_ORDER)||'null')}catch(e){lastOrder=null}
 }
@@ -756,7 +770,7 @@ function route(){
   const m=h.match(/^#\/p\/(.+)$/);
   if(m&&findProduct(decodeURIComponent(m[1]))){renderProductPage(decodeURIComponent(m[1]));show('view-product');window.scrollTo(0,0);return}
   if(h==='#/confirmed'&&lastOrder){renderConfirmed();show('view-confirmed');window.scrollTo(0,0);return}
-  if(h==='#/admin'){renderAdmin();show('view-admin');window.scrollTo(0,0);return}
+  if(h==='#/admin'){location.replace('admin.html');return}
   if(h==='#/reviews'){renderReviews();show('view-reviews');window.scrollTo(0,0);return}
   show('view-home');
 }
@@ -1148,155 +1162,7 @@ document.addEventListener('click',async e=>{
 });
 
 /* ====== الإدارة ====== */
-const ghToken=()=>{try{return localStorage.getItem(LS_TOKEN)||''}catch(e){return ''}};
-const b64enc=s=>{const b=new TextEncoder().encode(s);let o='';b.forEach(x=>o+=String.fromCharCode(x));return btoa(o)};
-async function ghGet(){
-  const r=await fetch(`https://api.github.com/repos/${REPO}/contents/${DATA_PATH}?ref=main&t=${Date.now()}`,{headers:{Authorization:'Bearer '+ghToken(),Accept:'application/vnd.github+json'}});
-  if(!r.ok) throw new Error('GET '+r.status);
-  const j=await r.json();
-  const txt=new TextDecoder().decode(Uint8Array.from(atob(j.content.replace(/\n/g,'')),c=>c.charCodeAt(0)));
-  return {sha:j.sha,json:JSON.parse(txt)};
-}
-async function ghPut(obj,sha,message){
-  const r=await fetch(`https://api.github.com/repos/${REPO}/contents/${DATA_PATH}`,{
-    method:'PUT',
-    headers:{Authorization:'Bearer '+ghToken(),Accept:'application/vnd.github+json','Content-Type':'application/json'},
-    body:JSON.stringify({message,content:b64enc(JSON.stringify(obj,null,1)),sha,branch:'main'})});
-  if(!r.ok){const e=await r.text();throw new Error('PUT '+r.status+' '+e.slice(0,120))}
-  return r.json();
-}
-let admSha=null, admState='idle';
-
-function renderAdmin(){
-  const body=$('adm-body');
-  const token=ghToken();
-  if(!token){
-    body.innerHTML=`
-      <h1>${t('admin')}</h1>
-      <p class="lead">${t('admin_connect_lead')}</p>
-      <div class="box">
-        <h2>${t('admin_connect')}</h2>
-        <ol class="steps"><li><span>${t('admin_step1')}</span><code dir="ltr">${t('admin_step1b')}</code></li><li><span>${t('admin_step2')}</span><code dir="ltr">${t('admin_step2b').replace(/\n/g,'<br>')}</code></li><li><span>${t('admin_step3')}</span></li></ol>
-        <label>${t('admin_token')}</label>
-        <input type="password" id="adm-token" dir="ltr" placeholder="github_pat_…" autocomplete="off">
-        <button class="btn primary" id="adm-save-key" type="button">${t('admin_save_key')}</button>
-      </div>`;
-    $('adm-save-key').addEventListener('click',async()=>{
-      const v=$('adm-token').value.trim();
-      if(!v)return;
-      try{localStorage.setItem(LS_TOKEN,v)}catch(e){}
-      admState='loading'; renderAdmin();
-      try{const {sha,json}=await ghGet();admSha=sha;DATA={...FALLBACK,...json};admState='idle';renderAdmin();toast(t('admin_connected'))}
-      catch(e){admState='idle';localStorage.removeItem(LS_TOKEN);renderAdmin();toast(t('admin_save_err'))}
-    });
-    return;
-  }
-  const prods=DATA.products;
-  body.innerHTML=`
-    <h1>${t('admin')}</h1>
-    <p class="lead">${t('admin_lead')}</p>
-    <div class="box">
-      <span class="badge ${admState==='err'?'err':'ok'}">${admState==='err'?t('admin_save_err'):t('admin_connected')}</span>
-      <span class="hint"> · ${REPO}</span>
-      <div style="margin-top:10px"><button class="link-sm muted" id="adm-forget" type="button">${t('admin_forget')}</button></div>
-    </div>
-    <div class="box">
-      <h2>${t('admin_products')} (${num(prods.length)})</h2>
-      <div class="adm-list">${prods.map((p,i)=>`
-        <div class="adm-item">
-          ${p.img?`<img src="${esc(p.img)}" alt="">`:'<div class="ph"></div>'}
-          <div><b>${esc(p.ar||p.en)}</b><small>${esc(catName(p.cat))} · ${p.price!=null?money(p.price):'—'}${p.boxPrice!=null?' · '+money(p.boxPrice):''}</small></div>
-          <div class="acts"><button type="button" data-aedit="${i}">${t('admin_edit')}</button><button type="button" class="del" data-adel="${i}">${t('admin_delete')}</button></div>
-        </div>`).join('')||'<p class="hint">—</p>'}
-      </div>
-      <button class="btn soft" id="adm-add" type="button" style="margin-top:14px">${t('admin_add')}</button>
-    </div>
-    <div class="box" id="adm-editor" hidden></div>
-    <div class="box">
-      <h2>${t('admin_settings')}</h2>
-      <p class="hint">${t('admin_payment_hint')}</p>
-      <label>${t('voda')}</label><input type="text" id="set-voda" dir="ltr" value="${esc(DATA.settings.vodafone||'')}">
-      <label>${t('insta')}</label><input type="text" id="set-insta" dir="ltr" value="${esc(DATA.settings.instapay||'')}">
-      <label>${t('holder')}</label><input type="text" id="set-holder" value="${esc(DATA.settings.holder||'')}">
-    </div>
-    <div class="foot-actions">
-      <button class="btn primary" id="adm-save" type="button">${t('admin_save')}</button>
-      <p class="hint" style="margin:0;text-align:center">${t('admin_local')}</p>
-    </div>`;
-  $('adm-forget').addEventListener('click',()=>{localStorage.removeItem(LS_TOKEN);admSha=null;renderAdmin()});
-  $('adm-add').addEventListener('click',()=>openEditor(-1));
-  body.querySelectorAll('[data-aedit]').forEach(b=>b.addEventListener('click',()=>openEditor(+b.dataset.aedit)));
-  body.querySelectorAll('[data-adel]').forEach(b=>b.addEventListener('click',()=>{
-    if(!confirm(t('admin_confirm_del')))return;
-    DATA.products.splice(+b.dataset.adel,1);renderAdmin();
-  }));
-  $('adm-save').addEventListener('click',async()=>{
-    const btn=$('adm-save'); btn.disabled=true; btn.textContent=t('admin_saving');
-    DATA.settings={...DATA.settings,vodafone:$('set-voda').value.trim(),instapay:$('set-insta').value.trim(),holder:$('set-holder').value.trim()};
-    try{
-      if(!admSha){const g=await ghGet();admSha=g.sha}
-      await ghPut(DATA,admSha,'Store update from admin panel');
-      const g=await ghGet(); admSha=g.sha; admState='idle';
-      renderAdmin(); renderGrid(); toast(t('admin_saved'));
-    }catch(e){
-      admState='err'; renderAdmin(); toast(t('admin_save_err')+': '+e.message);
-    }
-  });
-}
-function openEditor(idx){
-  const box=$('adm-editor'); const p=idx>=0?DATA.products[idx]:{id:'p'+Date.now().toString(36),ar:'',en:'',price:null,boxPrice:null,cat:'necklaces',descAr:'',descEn:'',img:'',isNew:true};
-  box.hidden=false;
-  box.innerHTML=`
-    <h2>${idx>=0?t('admin_edit'):t('admin_new')}</h2>
-    <div class="row2">
-      <div><label>${t('admin_name_ar')}</label><input type="text" id="e-ar" value="${esc(p.ar||'')}"></div>
-      <div><label>${t('admin_name_en')}</label><input type="text" id="e-en" dir="ltr" value="${esc(p.en||'')}"></div>
-    </div>
-    <div class="row2">
-      <div><label>${t('admin_price')}</label><input type="number" id="e-price" value="${p.price!=null?p.price:''}"></div>
-      <div><label>${t('admin_box')}</label><input type="number" id="e-box" value="${p.boxPrice!=null?p.boxPrice:''}"></div>
-    </div>
-    <label>${t('admin_cat')}</label>
-    <select id="e-cat">${CATEGORIES.map(c=>`<option value="${c.id}" ${p.cat===c.id?'selected':''}>${esc(lang==='ar'?c.ar:c.en)}</option>`).join('')}</select>
-    <div class="row2">
-      <div><label>${t('admin_desc_ar')}</label><textarea id="e-dar">${esc(p.descAr||'')}</textarea></div>
-      <div><label>${t('admin_desc_en')}</label><textarea id="e-den" dir="ltr">${esc(p.descEn||'')}</textarea></div>
-    </div>
-    <label>${t('admin_photo')}</label>
-    <div class="pick">
-      <div class="prev" id="e-prev">${p.img?`<img src="${esc(p.img)}" alt="">`:'<span>—</span>'}</div>
-      <div><label class="file">${t('admin_photo')}<input id="e-photo" type="file" accept="image/*"></label></div>
-    </div>
-    <div style="display:flex;gap:8px;margin-top:12px">
-      <button class="btn primary" id="e-save" type="button" style="flex:1">${t('admin_save')}</button>
-      <button class="btn" id="e-cancel" type="button">${t('admin_cancel')}</button>
-    </div>`;
-  let img=p.img||'';
-  $('e-photo').addEventListener('change',e=>{
-    const f=e.target.files&&e.target.files[0]; if(!f) return;
-    const rd=new FileReader();
-    rd.onload=()=>{const im=new Image();im.onload=()=>{
-      const cw=720,ch=900; const cv=document.createElement('canvas');cv.width=cw;cv.height=ch;
-      const k=Math.max(cw/im.width,ch/im.height),w=im.width*k,h=im.height*k;
-      cv.getContext('2d').drawImage(im,(cw-w)/2,(ch-h)/2,w,h);
-      img=cv.toDataURL('image/webp',0.8);
-      $('e-prev').innerHTML=`<img src="${img}" alt="">`;
-    };im.src=rd.result};
-    rd.readAsDataURL(f);
-  });
-  $('e-cancel').addEventListener('click',()=>{box.hidden=true});
-  $('e-save').addEventListener('click',()=>{
-    const ar=$('e-ar').value.trim(), en=$('e-en').value.trim();
-    const price=$('e-price').value===''?null:Math.max(0,Math.round(+$('e-price').value));
-    const boxPrice=$('e-box').value===''?null:Math.max(0,Math.round(+$('e-box').value));
-    if(!ar&&!en||price===null){toast(t('admin_need_name'));return}
-    const rec={id:p.id,ar:ar||en,en:en||ar,price,boxPrice,cat:$('e-cat').value,descAr:$('e-dar').value.trim(),descEn:$('e-den').value.trim(),img,isNew:p.isNew};
-    if(idx>=0)DATA.products[idx]=rec; else DATA.products.unshift(rec);
-    renderAdmin();
-  });
-  box.scrollIntoView({behavior:'smooth',block:'start'});
-}
-
+/* اللوحة بقت صفحة مستقلة admin.html بحساب وباسورد على سوبابيز. */
 /* ====== تشغيل ====== */
 (async function init(){
   await loadData();
