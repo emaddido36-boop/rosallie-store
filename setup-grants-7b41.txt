@@ -1,0 +1,28 @@
+-- ============================================================
+--  ROSALIE — صلاحيات الجداول (تكملة للـschema)
+--  شغّله مرة واحدة في: SQL Editor → New query → Run
+--  بيدي الأدوار anon/authenticated حق الوصول للجداول.
+--  مش بيلمس أي policy ولا أي بيانات. آمن لو اتنفذ أكتر من مرة.
+-- ============================================================
+
+-- 1) استخدام الـschema
+grant usage on schema public to anon, authenticated;
+
+-- 2) جدول المنتجات
+grant select on table public.products to anon;
+grant select, insert, update, delete on table public.products to authenticated;
+
+-- 3) جدول المسموح لهم (اللوحة مش بتقراه من المتصفح، بس للاحتياط)
+grant select on table public.admins to authenticated;
+
+-- 4) دالة الأدمن
+grant execute on function public.is_admin() to anon, authenticated;
+
+-- 5) مخزن الصور (سوبابيز بيعملها افتراضياً، وبنكررها بأمان)
+grant select on table storage.objects to anon, authenticated;
+grant insert, update, delete on table storage.objects to authenticated;
+
+-- 6) تأكيد
+select 'products' as what, count(*) from public.products
+union all
+select 'admins', count(*) from public.admins;
