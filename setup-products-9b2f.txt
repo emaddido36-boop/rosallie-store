@@ -1,0 +1,52 @@
+-- ============================================================
+--  ROSALIE — المنتجات الحالية (استيراد مرة واحدة)
+--  SQL Editor -> New query -> Run
+--  آمن لو اتنفذ أكتر من مرة: بيحدّث نفس الصف مش بيكرره.
+--  الصور روابط على موقع المتجر نفسه (img/products).
+-- ============================================================
+
+insert into public.products (id, name_ar, name_en, price, box_price, category, desc_ar, desc_en, image_url, sort_order, is_new, published)
+values ('swan-necklace', 'سلسلة البجعة بالحرف', 'Swan necklace with initial', 250, 450, 'necklaces', 'دلاية بجعة بفصوص وردية ولمسة دهبي. اكتبي الحرف اللي تحبيه.', 'A swan pendant with pink stones and a gold-tone finish. Add the initial you like.', 'https://emaddido36-boop.github.io/rosallie-store/img/products/swan-necklace.webp', 10, false, true)
+on conflict (id) do update set name_ar = excluded.name_ar, name_en = excluded.name_en, price = excluded.price, box_price = excluded.box_price, category = excluded.category, desc_ar = excluded.desc_ar, desc_en = excluded.desc_en, image_url = excluded.image_url, sort_order = excluded.sort_order, is_new = excluded.is_new, published = excluded.published;
+
+insert into public.products (id, name_ar, name_en, price, box_price, category, desc_ar, desc_en, image_url, sort_order, is_new, published)
+values ('infinity-necklace', 'سلسلة إنفينيتي', 'Infinity necklace', 200, 400, 'necklaces', 'دلاية لانهاية بلون دهبي وتفاصيل لامعة.', 'An infinity pendant in gold tone with sparkling details.', 'https://emaddido36-boop.github.io/rosallie-store/img/products/infinity-necklace.webp', 20, false, true)
+on conflict (id) do update set name_ar = excluded.name_ar, name_en = excluded.name_en, price = excluded.price, box_price = excluded.box_price, category = excluded.category, desc_ar = excluded.desc_ar, desc_en = excluded.desc_en, image_url = excluded.image_url, sort_order = excluded.sort_order, is_new = excluded.is_new, published = excluded.published;
+
+insert into public.products (id, name_ar, name_en, price, box_price, category, desc_ar, desc_en, image_url, sort_order, is_new, published)
+values ('bouquet-silver-necklace', 'سلسلة بوكيه سيلفر', 'Silver-tone bouquet necklace', 200, 350, 'necklaces', 'بلون فضي، والدلاية بوكيه فيها لمسة بنفسجي.', 'Silver-tone chain with a bouquet pendant and a touch of violet.', 'https://emaddido36-boop.github.io/rosallie-store/img/products/bouquet-silver-necklace.webp', 30, true, true)
+on conflict (id) do update set name_ar = excluded.name_ar, name_en = excluded.name_en, price = excluded.price, box_price = excluded.box_price, category = excluded.category, desc_ar = excluded.desc_ar, desc_en = excluded.desc_en, image_url = excluded.image_url, sort_order = excluded.sort_order, is_new = excluded.is_new, published = excluded.published;
+
+insert into public.products (id, name_ar, name_en, price, box_price, category, desc_ar, desc_en, image_url, sort_order, is_new, published)
+values ('bouquet-gold-necklace', 'سلسلة بوكيه دهبي', 'Gold-tone bouquet necklace', null, null, 'necklaces', 'سلسلة بلون دهبي بدلاية على شكل بوكيه.', 'Gold-tone necklace with a bouquet-shaped pendant.', 'https://emaddido36-boop.github.io/rosallie-store/img/products/bouquet-gold-necklace.webp', 40, false, true)
+on conflict (id) do update set name_ar = excluded.name_ar, name_en = excluded.name_en, price = excluded.price, box_price = excluded.box_price, category = excluded.category, desc_ar = excluded.desc_ar, desc_en = excluded.desc_en, image_url = excluded.image_url, sort_order = excluded.sort_order, is_new = excluded.is_new, published = excluded.published;
+
+insert into public.products (id, name_ar, name_en, price, box_price, category, desc_ar, desc_en, image_url, sort_order, is_new, published)
+values ('sun-moon-necklace', 'سلسلة شمس وقمر', 'Sun and moon necklace', 180, null, 'necklaces', 'دلايات شمس وهلال، منها دهبي ومنها فضي.', 'Sun and crescent pendants, in gold and silver tones.', 'https://emaddido36-boop.github.io/rosallie-store/img/products/sun-moon-necklace.webp', 50, false, true)
+on conflict (id) do update set name_ar = excluded.name_ar, name_en = excluded.name_en, price = excluded.price, box_price = excluded.box_price, category = excluded.category, desc_ar = excluded.desc_ar, desc_en = excluded.desc_en, image_url = excluded.image_url, sort_order = excluded.sort_order, is_new = excluded.is_new, published = excluded.published;
+
+insert into public.products (id, name_ar, name_en, price, box_price, category, desc_ar, desc_en, image_url, sort_order, is_new, published)
+values ('enti-el-nas', 'سلسلة إنتي الناس', 'Enti El Nas necklace', 250, null, 'necklaces', 'عبارة «إنتي الناس» بلون دهبي.', 'The words “Enti El Nas” in gold tone.', 'https://emaddido36-boop.github.io/rosallie-store/img/products/enti-el-nas.webp', 60, false, true)
+on conflict (id) do update set name_ar = excluded.name_ar, name_en = excluded.name_en, price = excluded.price, box_price = excluded.box_price, category = excluded.category, desc_ar = excluded.desc_ar, desc_en = excluded.desc_en, image_url = excluded.image_url, sort_order = excluded.sort_order, is_new = excluded.is_new, published = excluded.published;
+
+insert into public.products (id, name_ar, name_en, price, box_price, category, desc_ar, desc_en, image_url, sort_order, is_new, published)
+values ('name-necklace', 'سلسلة بالاسم', 'Personalized necklace', 200, null, 'personalized', 'أي اسم بالعربي أو الإنجليزي، بيتكتب زي ما تحبيه.', 'Any name in Arabic or English, written exactly how you like.', 'https://emaddido36-boop.github.io/rosallie-store/img/products/name-necklace.webp', 70, false, true)
+on conflict (id) do update set name_ar = excluded.name_ar, name_en = excluded.name_en, price = excluded.price, box_price = excluded.box_price, category = excluded.category, desc_ar = excluded.desc_ar, desc_en = excluded.desc_en, image_url = excluded.image_url, sort_order = excluded.sort_order, is_new = excluded.is_new, published = excluded.published;
+
+insert into public.products (id, name_ar, name_en, price, box_price, category, desc_ar, desc_en, image_url, sort_order, is_new, published)
+values ('beaded-bracelet', 'إنسيال حمصات شداد', 'Gold-tone bead slider bracelet', 180, 300, 'bracelets', 'حبات صغيرة بلون دهبي وقفل منزلق.', 'Small gold-tone beads with a slider clasp.', 'https://emaddido36-boop.github.io/rosallie-store/img/products/beaded-bracelet.webp', 80, true, true)
+on conflict (id) do update set name_ar = excluded.name_ar, name_en = excluded.name_en, price = excluded.price, box_price = excluded.box_price, category = excluded.category, desc_ar = excluded.desc_ar, desc_en = excluded.desc_en, image_url = excluded.image_url, sort_order = excluded.sort_order, is_new = excluded.is_new, published = excluded.published;
+
+insert into public.products (id, name_ar, name_en, price, box_price, category, desc_ar, desc_en, image_url, sort_order, is_new, published)
+values ('bouquet-tulip-combo', 'كومبو البوكيه والتوليب', 'Bouquet and Tulip combo', 500, 650, 'combos', 'سلسلة بوكيه مع انسيال توليب.', 'Bouquet necklace with a tulip bracelet.', 'https://emaddido36-boop.github.io/rosallie-store/img/products/bouquet-tulip-combo.webp', 90, false, true)
+on conflict (id) do update set name_ar = excluded.name_ar, name_en = excluded.name_en, price = excluded.price, box_price = excluded.box_price, category = excluded.category, desc_ar = excluded.desc_ar, desc_en = excluded.desc_en, image_url = excluded.image_url, sort_order = excluded.sort_order, is_new = excluded.is_new, published = excluded.published;
+
+insert into public.products (id, name_ar, name_en, price, box_price, category, desc_ar, desc_en, image_url, sort_order, is_new, published)
+values ('watch-bracelet-combo', 'كومبو الساعة والإنسيالات', 'Watch and bracelets combo', 500, null, 'combos', 'ساعة مع انسيالات في كومبو واحد.', 'A watch with bracelets in one set.', '', 100, false, true)
+on conflict (id) do update set name_ar = excluded.name_ar, name_en = excluded.name_en, price = excluded.price, box_price = excluded.box_price, category = excluded.category, desc_ar = excluded.desc_ar, desc_en = excluded.desc_en, image_url = excluded.image_url, sort_order = excluded.sort_order, is_new = excluded.is_new, published = excluded.published;
+
+insert into public.products (id, name_ar, name_en, price, box_price, category, desc_ar, desc_en, image_url, sort_order, is_new, published)
+values ('rings-selection', 'طقم خواتم', 'Ring set', 280, null, 'rings', 'الطقم كله بالبوكس، مقاس واحد.', 'The full ring set with its box, one size.', 'https://emaddido36-boop.github.io/rosallie-store/img/products/rings-selection.webp', 110, false, true)
+on conflict (id) do update set name_ar = excluded.name_ar, name_en = excluded.name_en, price = excluded.price, box_price = excluded.box_price, category = excluded.category, desc_ar = excluded.desc_ar, desc_en = excluded.desc_en, image_url = excluded.image_url, sort_order = excluded.sort_order, is_new = excluded.is_new, published = excluded.published;
+
+select count(*) as products_in_table from public.products;
