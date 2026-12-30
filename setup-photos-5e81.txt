@@ -1,0 +1,19 @@
+-- ============================================================
+--  ROSALIE — صور متعددة للمنتج الواحد
+--  SQL Editor -> New query -> Run   (آمن لو اتنفذ أكتر من مرة)
+--  بيضيف عمود الصور الجديد ويملا كل منتج بصورته الحالية.
+--  مش بيلمس أي سياسة ولا أي بيانات تانية.
+-- ============================================================
+
+alter table public.products add column if not exists image_urls text[];
+
+update public.products
+   set image_urls = array[image_url]
+ where image_url is not null
+   and image_url <> ''
+   and image_urls is null;
+
+-- تأكيد: كل منتج وكام صورة بقى له
+select id, coalesce(array_length(image_urls, 1), 0) as photos
+from public.products
+order by sort_order;
